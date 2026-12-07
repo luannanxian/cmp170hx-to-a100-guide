@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.rom
+*.ifr
+*.bin
+*.log
+*cold*.json
+*after*.json
+*dump*.json
+*plan*.json

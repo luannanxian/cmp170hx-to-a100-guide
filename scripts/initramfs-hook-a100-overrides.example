@@ -1,0 +1,19 @@
+#!/bin/sh
+# 放入 /etc/initramfs-tools/hooks/a100-overrides 并 chmod +x
+# 然后执行 sudo update-initramfs -u -k all
+# 用 lsinitramfs /boot/initrd.img-$(uname -r) | grep a100-overrides 核验 .bin 已打入镜像
+
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+    prereqs) prereqs; exit 0 ;;
+esac
+
+. /usr/share/initramfs-tools/hook-functions
+
+if [ -d /lib/firmware/nvidia/a100-overrides ]; then
+    mkdir -p "${DESTDIR}/lib/firmware/nvidia/a100-overrides"
+    for f in /lib/firmware/nvidia/a100-overrides/ovr_*.bin; do
+        [ -f "$f" ] && copy_file firmware "$f"
+    done
+fi

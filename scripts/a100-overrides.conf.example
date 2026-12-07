@@ -1,0 +1,6 @@
+# 放入 /etc/modprobe.d/a100-overrides.conf
+# 请将 0000:xx:00.0 替换为本机实际 PCIe BDF（通过 lspci -Dn | grep 10de:20b5 查询）
+# 如有多卡，可用分号和空格/重复设备项按官方驱动语法追加；
+# 注意：Ubuntu/Debian 下须将 /lib/firmware/nvidia/a100-overrides/*.bin 同步打包进 initramfs！
+
+options nvidia NVreg_RegistryBinaryFilePerDevice="pci=0000:xx:00.0;romOverride00=a100-overrides/ovr_00.bin;romOverride01=a100-overrides/ovr_01.bin;romOverride02=a100-overrides/ovr_02.bin;romOverride03=a100-overrides/ovr_03.bin;romOverride04=a100-overrides/ovr_04.bin;romOverride05=a100-overrides/ovr_05.bin;"

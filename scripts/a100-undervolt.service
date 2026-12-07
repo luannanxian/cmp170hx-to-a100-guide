@@ -1,0 +1,12 @@
+[Unit]
+Description=A100 80GB Low-Temp High-Efficiency Undervolt (250W / +120MHz)
+After=multi-user.target nvidia-persistenced.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 /usr/local/bin/set_uv.py --all --offset 120 --pl 250
+ExecStop=/usr/bin/python3 /usr/local/bin/set_uv.py --all --offset 0 --pl 300
+
+[Install]
+WantedBy=multi-user.target
