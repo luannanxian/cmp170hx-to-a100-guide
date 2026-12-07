@@ -14,6 +14,8 @@
 ├── docs/
 │   └── CHECKLIST.md                           # 单卡作业 1 页逐项打卡验收清单
 ├── scripts/
+│   ├── burn_col_ff.py                         # FF 池 + 硬行列熔丝（Column Fuse）增量单窗安全烧写脚本（含多重防呆联锁）
+│   ├── plan-col-ff.example.json               # 烧写计划 JSON 结构示例模板（严禁直接烧录，须由本卡 cold1 独立推导）
 │   ├── set_uv.py                              # 纯 Python 标准库 NVML 一键降压/功耗墙工具
 │   ├── a100-undervolt.service                 # 轻量 systemd 开机自启降压模板
 │   ├── a100-overrides.conf.example            # 纯官方驱动 NVreg_RegistryBinaryFilePerDevice 配置模板
@@ -253,11 +255,25 @@ PRIV_MASK (PLM) = 0xFFFFFFFF
 
 金窗命中并 `--hold` 后，**严禁发任何 `r` / `PEX_RST` / `park` / `FLR` 复位指令**（任何复位都会瞬间丢窗！）。
 
-1. **窗内只读预检（不加 `--commit`）**：核对所有计划行现状值与本卡 `cold1.json` 逐字一致、RIR 双布局全过、9 项 arming 断言全绿。
+1. **窗内只读预检（不加 `--commit`）**：使用本仓库自带的硬行列 + FF 安全烧写脚本 [scripts/burn_col_ff.py](scripts/burn_col_ff.py)（计划格式见 [scripts/plan-col-ff.example.json](scripts/plan-col-ff.example.json)），在离线跑通 `--self-test` 后，窗内先不加 `--commit` 做只读预检，核对所有计划行现状值与本卡 `cold1.json` 逐字一致、RIR 双布局全过、硬行白名单与 `bit 29` 封禁全过：
+   ```bash
+   # 离线静态核验（无需硬件，开窗前必跑）
+   python3 scripts/burn_col_ff.py --plan plan.json --self-test cold1.json
+
+   # 金窗 --hold 后只读 dry-run（需指向 dalzyu/pico-ga100vfi 的 host 目录）
+   sudo python3 scripts/burn_col_ff.py \
+     --host-dir /path/to/pico-ga100vfi/host \
+     --bdf <BDF> --plan plan.json
+   ```
 2. **正式提交烧录**：
-   - 确认所有计划行 `[OK]` 且逐行 32-bit 回读一致；
-   - 收尾全场 `0..487` diff 必须与计划严格逐行匹配（`rows 488..507` 属于 IFF 易失区，金窗态与冷态不同属正常）。
-   - ⚠️ **已知旧脚本误报避坑**：部分旧脚本用 `(val >> 24) == 0xBA` 判读毒态；若某张卡出厂某行原值恰好以 `0xBA` 开头（如 `0xbafec424`），会在全部烧完后的收尾导出时误报 poison。此时**切勿惊慌或重复烧写**，对照 `cold1.json` 核验该行原值并确认 `FUSECTRL=0xe0040000 / CRC=0x55 / DSOV=0` 即可。
+   ```bash
+   sudo python3 scripts/burn_col_ff.py \
+     --host-dir /path/to/pico-ga100vfi/host \
+     --bdf <BDF> --plan plan.json \
+     --commit --before cold1.json --save-after after-all.json
+   ```
+   - 该脚本内置**严格数组保序（金丝雀优先、身份压轴）**、**强制显式 `baseline_row0`**、**硬行白名单 `{2,3,6,7,22,23,48,49}`**、**封禁 `row 0/1` 与 `rows 6/7 bit 29 (ECC_EN_CONTROL)`**、**硬行强制只写 `delta` + RIR 双布局校验**、**9 项 arming 断言**、**每行写前/写后门控复核**及 **`0..487` 全场 diff 校验**（`rows 488..507` 属于 IFF 易失区，金窗态与冷态不同属正常）。
+   - ⚠️ **已知旧脚本误报避坑**：部分早期脚本用 `(val >> 24) == 0xBA` 判读毒态；若某张卡出厂某行原值恰好以 `0xBA` 开头（如 `0xbafec424`），会在收尾导出时误报 poison。本仓库 [scripts/burn_col_ff.py](scripts/burn_col_ff.py) 已修复为精准匹配 PRI 错误前缀 `0xBADFxxxx / 0xBAD0xxxx` 并复核 `FUSECTRL/DSOV`；若使用其他旧脚本遇到此误报，**切勿惊慌或重复烧写**，对照 `cold1.json` 核验该行原值并确认 `FUSECTRL=0xe0040000 / CRC=0x55 / DSOV=0` 即可。
 3. **烧完后立刻备份 `after-all.json` 并撤针**：
    - 因最后两行已改标 `20b5`，**跳过 `park` 脚本**；
    - 直接 `sudo systemctl poweroff` → **彻底断市电 ≥ 60 秒**；

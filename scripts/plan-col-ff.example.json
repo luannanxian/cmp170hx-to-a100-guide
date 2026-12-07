@@ -1,0 +1,122 @@
+{
+  "sku": "8gb",
+  "phase": "example-template-DO-NOT-RUN-DIRECTLY",
+  "baseline_row0": "0xREPLACE_WITH_YOUR_CARD_ROW0_FROM_COLD1",
+  "note": "示例模板（严禁直接烧录！）：每张卡的 baseline_row0、FF 空白起始行号、缺陷掩码、C2/B79 高字节、以及 rows 2/3/6/7/22/23/48/49 现值均不相同，必须由本卡自己的 cold1.json 独立推导，并通过 burn_col_ff.py --self-test cold1.json 验证。",
+  "burn": [
+    {
+      "kind": "ff",
+      "row": 300,
+      "expected_before": "0x00000000",
+      "write_wdata": "0x058209c2",
+      "expected_after": "0x058209c2",
+      "fields": [
+        "canary_pcie_gen3_c2_b39"
+      ]
+    },
+    {
+      "kind": "col",
+      "row": 6,
+      "expected_before": "0xREPLACE_ROW6_FROM_COLD1",
+      "write_wdata": "0x18040000",
+      "expected_after": "0xREPLACE_ROW6_OR_0x18040000",
+      "fields": [
+        "opt_ecc_en_bit28",
+        "opt_sm_speed_select_dp_undo_bit27",
+        "opt_opengl_en_bit18"
+      ]
+    },
+    {
+      "kind": "col",
+      "row": 7,
+      "expected_before": "0xREPLACE_ROW7_FROM_COLD1",
+      "write_wdata": "0x18040000",
+      "expected_after": "0xREPLACE_ROW7_OR_0x18040000",
+      "fields": [
+        "opt_ecc_en_bit28_red",
+        "opt_sm_speed_select_dp_undo_bit27_red",
+        "opt_opengl_en_bit18_red"
+      ]
+    },
+    {
+      "kind": "col",
+      "row": 48,
+      "expected_before": "0xREPLACE_ROW48_FROM_COLD1",
+      "write_wdata": "0x00000020",
+      "expected_after": "0xREPLACE_ROW48_OR_0x00000020",
+      "fields": [
+        "opt_row_remapper_en_bit5"
+      ]
+    },
+    {
+      "kind": "col",
+      "row": 49,
+      "expected_before": "0xREPLACE_ROW49_FROM_COLD1",
+      "write_wdata": "0x00000020",
+      "expected_after": "0xREPLACE_ROW49_OR_0x00000020",
+      "fields": [
+        "opt_row_remapper_en_bit5_red"
+      ]
+    },
+    {
+      "kind": "col",
+      "row": 22,
+      "expected_before": "0xREPLACE_ROW22_FROM_COLD1",
+      "write_wdata": "0x00080000",
+      "expected_after": "0xREPLACE_ROW22_OR_0x00080000",
+      "fields": [
+        "opt_vgx_en_bit19_optional"
+      ]
+    },
+    {
+      "kind": "col",
+      "row": 23,
+      "expected_before": "0xREPLACE_ROW23_FROM_COLD1",
+      "write_wdata": "0x00080000",
+      "expected_after": "0xREPLACE_ROW23_OR_0x00080000",
+      "fields": [
+        "opt_vgx_en_bit19_red_optional"
+      ]
+    },
+    {
+      "kind": "col",
+      "row": 2,
+      "expected_before": "0xREPLACE_ROW2_FROM_COLD1",
+      "write_wdata": "0x00200000",
+      "expected_after": "0xREPLACE_ROW2_OR_0x00200000",
+      "fields": [
+        "ttu_poison_clear_bit21_optional"
+      ]
+    },
+    {
+      "kind": "col",
+      "row": 3,
+      "expected_before": "0xREPLACE_ROW3_FROM_COLD1",
+      "write_wdata": "0x00200000",
+      "expected_after": "0xREPLACE_ROW3_OR_0x00200000",
+      "fields": [
+        "ttu_poison_clear_bit21_red_optional"
+      ]
+    },
+    {
+      "kind": "ff",
+      "row": 320,
+      "expected_before": "0x00000000",
+      "write_wdata": "0x416a0942",
+      "expected_after": "0x416a0942",
+      "fields": [
+        "devida_20b5_c2_b37_always_last"
+      ]
+    },
+    {
+      "kind": "ff",
+      "row": 321,
+      "expected_before": "0x00000000",
+      "write_wdata": "0x41ea0982",
+      "expected_after": "0x41ea0982",
+      "fields": [
+        "devidb_20f5_c2_b38_sriov_vf_optional"
+      ]
+    }
+  ]
+}

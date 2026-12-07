@@ -9,3 +9,4 @@ __pycache__/
 *after*.json
 *dump*.json
 *plan*.json
+!*.example.json

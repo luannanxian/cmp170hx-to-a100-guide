@@ -19,7 +19,7 @@
 - [ ] `OPT_SYS_PIPE_DISABLE` 严格等于 `OPT_SYS_PIPE_DEFECTIVE & 0xFF`（**未 OR `GPC_DISABLE`**）
 - [ ] 硬行严格只写增量 `delta`，**未触碰 `row 0/1` 与 `rows 6/7 bit 29 (ECC_EN_CONTROL)`**
 - [ ] `DEVIDA = 0x20B5 (0x416a0942)` / `DEVIDB = 0x20F5 (0x41ea0982)` 放在计划最后两行
-- [ ] 已跑通 `ffcalc / fuseplan` 回放模拟 + `--self-test` 全项 PASS
+- [ ] 已跑通 `ffcalc / fuseplan` 回放模拟 + `python3 scripts/burn_col_ff.py --plan plan.json --self-test cold1.json` 全项 PASS
 
 ## 阶段 D · 接 `PEX_RST`、猎窗与烧录
 - [ ] **彻底断市电 ≥ 60 s** 后接上 `GP22 → PEX_RST`
