@@ -432,6 +432,8 @@ sudo python3 cimp_a100.py patch-inforom \
 | [`NVIDIA/open-gpu-kernel-modules`](https://github.com/NVIDIA/open-gpu-kernel-modules) | NVIDIA & 开源社区（含 `aikitoria` BAR1 P2P 分支） | 官方开源内核驱动对 A100 80GB PCIe 的原生支持与 `NVreg_RegistryBinaryFilePerDevice` 内存级覆盖接口 |
 
 > 若本教程遗漏了任何相关开源项目或贡献者，欢迎提交 Issue / PR 补充修正！
+>
+> **AI 辅助创作声明与致谢**：本仓库的教程梳理、结构编排、命令核验与辅助脚本编写过程均借助 AI 编程助手协作完成，文中全部关键硬件参数、寄存器读数与性能实测数据均已在真实硬件平台上完成验证；特此诚实披露并向 AI 助手的协作支持致谢。
 
 ---
 
