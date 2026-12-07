@@ -18,7 +18,7 @@
 - [ ] 起始空白 FF 行号、坏块掩码、`TPC_RECONFIG`、`C2/B79` 高 8 位、硬行现值**全部独立源自本卡 dump**
 - [ ] `OPT_SYS_PIPE_DISABLE` 严格等于 `OPT_SYS_PIPE_DEFECTIVE & 0xFF`（**未 OR `GPC_DISABLE`**）
 - [ ] 硬行严格只写增量 `delta`，**未触碰 `row 0/1` 与 `rows 6/7 bit 29 (ECC_EN_CONTROL)`**
-- [ ] `DEVIDA = 0x20B5 (0x416a0942)` / `DEVIDB = 0x20F5 (0x41ea0982)` 放在计划最后两行
+- [ ] `DEVIDA = 0x20B5 (0x416a0942)` / `DEVIDB = 0x20B5 (0x416a0982)` 放在计划最后两行（同窗成对烧完）
 - [ ] 已跑通 `ffcalc / fuseplan` 回放模拟 + `python3 scripts/burn_col_ff.py --plan plan.json --self-test cold1.json` 全项 PASS
 
 ## 阶段 D · 接 `PEX_RST`、猎窗与烧录

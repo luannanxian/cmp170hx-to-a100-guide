@@ -71,7 +71,7 @@ WDATA_WR_SECURE = 0x0082048C
 
 CMD_READ, CMD_WRITE, CMD_SENSE = 1, 2, 3
 IDLE = 0xE0040000
-FF_ROW_MIN, FF_ROW_MAX = 222, 487
+FF_ROW_MIN, FF_ROW_MAX = 222, 486  # 保留 row 487 为紧邻 IFF 窗（488..507）前的空白保护行
 COL_ROW_ALLOWLIST = frozenset({2, 3, 6, 7, 22, 23, 48, 49})
 ECC_EN_CONTROL_BIT = 29  # rows 6/7 bit 29: 置 1 会永久锁死硬件 ECC，绝对禁止写入
 DIFF_MAX = 487  # IFF 窗 488-507 在金窗下读数与冷态不同，不参与 diff

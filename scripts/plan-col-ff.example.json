@@ -112,10 +112,10 @@
       "kind": "ff",
       "row": 321,
       "expected_before": "0x00000000",
-      "write_wdata": "0x41ea0982",
-      "expected_after": "0x41ea0982",
+      "write_wdata": "0x416a0982",
+      "expected_after": "0x416a0982",
       "fields": [
-        "devidb_20f5_c2_b38_sriov_vf_optional"
+        "devidb_20b5_c2_b38_always_last_pair"
       ]
     }
   ]
