@@ -1,12 +1,14 @@
 [Unit]
-Description=A100 80GB Low-Temp High-Efficiency Undervolt (250W / +120MHz)
-After=multi-user.target nvidia-persistenced.service
+Description=A100 80GB (10de:20b5) Undervolt / OC (300W / +120MHz)
+After=multi-user.target nvidia-persistenced.service a100-hbm-1728.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/python3 /usr/local/bin/set_uv.py --all --offset 120 --pl 250
-ExecStop=/usr/bin/python3 /usr/local/bin/set_uv.py --all --offset 0 --pl 300
+# --pci auto 仅匹配 10de:20b5，A100+170HX 混插环境绝不误改 170HX 功耗墙
+# 如需低温高能效档，可将 --pl 300 改为 --pl 250
+ExecStart=/usr/bin/python3 /usr/local/bin/set_uv.py --pci auto --offset 120 --pl 300
+ExecStop=/usr/bin/python3 /usr/local/bin/set_uv.py --pci auto --offset 0 --pl 300
 
 [Install]
 WantedBy=multi-user.target

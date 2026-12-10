@@ -1,0 +1,13 @@
+[Unit]
+Description=Boost converted A100 80GB PCIe (10de:20b5) HBM2e PLL to 1728 MHz
+After=multi-user.target cmp170hx-gen4-boot.service
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/a100-hbm-clock 1728
+ExecStop=/usr/local/sbin/a100-hbm-clock 1512
+
+[Install]
+WantedBy=multi-user.target

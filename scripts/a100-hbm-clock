@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Reversible HBM2e PLL frequency control (1512 <-> 1728 MHz) on fuse-converted
+# CMP 170HX -> A100 80GB PCIe (10de:20b5) GPUs via a100_hbm_ctl.ko
+# (from https://github.com/luannanxian/cmpunlocker branch cmp170hx-gen4-615.71.09).
+#
+# Usage:
+#   a100-hbm-clock [status|1728|on|1512|off|stock]
+
+ACTION="${1:-status}"
+case "$ACTION" in
+    status)         MHZ=0 ;;
+    1728|on|boost)  MHZ=1728 ;;
+    1512|off|stock) MHZ=1512 ;;
+    -h|--help)
+        echo "Usage: $(basename "$0") [status|1728|on|1512|off|stock]"
+        exit 0
+        ;;
+    *)
+        echo "Unsupported action: $ACTION (expected: status, 1728|on, 1512|off|stock)" >&2
+        exit 2
+        ;;
+esac
+
+if [ "$MHZ" -ne 0 ]; then
+    # Ensure nvidia driver has initialized GSP and kept GPU awake (-pm 1)
+    modprobe nvidia 2>/dev/null || true
+    nvidia-smi -pm 1 >/dev/null 2>&1 || true
+fi
+
+if lsmod | grep -q '^a100_hbm_ctl '; then
+    rmmod a100_hbm_ctl || true
+fi
+
+SINCE="$(date '+%Y-%m-%d %H:%M:%S')"
+if ! modprobe a100_hbm_ctl "target_mhz=${MHZ}"; then
+    sleep 2
+    nvidia-smi -pm 1 >/dev/null 2>&1 || true
+    modprobe a100_hbm_ctl "target_mhz=${MHZ}"
+fi
+rc=0
+rmmod a100_hbm_ctl || true
+
+journalctl -k --since "$SINCE" --no-pager 2>/dev/null | grep "a100_hbm_ctl:" || \
+    dmesg | grep "a100_hbm_ctl:" | tail -n 10
+exit "$rc"

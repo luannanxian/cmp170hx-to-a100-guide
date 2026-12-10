@@ -12,14 +12,18 @@
 .
 ├── README.md                                  # 完整实战教程（本文档）
 ├── docs/
-│   └── CHECKLIST.md                           # 单卡作业 1 页逐项打卡验收清单
+│   ├── CHECKLIST.md                           # 单卡作业 1 页逐项打卡验收清单
+│   └── MULTI_GPU_AND_1728MHZ.md               # [Fork 扩展] 多卡混插 12/12 P2P、1728 MHz 满血 HBM 与 EPYC 防漂移降压
 ├── scripts/
 │   ├── burn_col_ff.py                         # FF 池 + 硬行列熔丝（Column Fuse）增量单窗安全烧写脚本（含多重防呆联锁）
 │   ├── plan-col-ff.example.json               # 烧写计划 JSON 结构示例模板（严禁直接烧录，须由本卡 cold1 独立推导）
-│   ├── set_uv.py                              # 纯 Python 标准库 NVML 一键降压/功耗墙工具
+│   ├── gen_ovr.c                              # [Fork 扩展] 离线一键生成 6 个 romOverride 补丁（ovr_00..05.bin）的 C 工具
+│   ├── set_uv.py                              # 纯 Python 标准库 NVML 一键降压/功耗墙工具（已增强 --pci auto 仅匹配 10de:20b5）
 │   ├── a100-undervolt.service                 # 轻量 systemd 开机自启降压模板
-│   ├── a100-overrides.conf.example            # 纯官方驱动 NVreg_RegistryBinaryFilePerDevice 配置模板
-│   └── initramfs-hook-a100-overrides.example  # Ubuntu/Debian initramfs 早载固件打包钩子模板
+│   ├── a100-overrides.conf.example            # 纯官方驱动 NVreg_RegistryBinaryFilePerDevice 配置模板（含多 BDF 防漂移示例）
+│   ├── initramfs-hook-a100-overrides.example  # Ubuntu/Debian initramfs 早载固件打包钩子模板
+│   ├── a100-hbm-clock                         # [Fork 扩展] 改制 A100 可逆 1512 <-> 1728 MHz HBM2e 提频控制脚本
+│   └── a100-hbm-1728.service                  # [Fork 扩展] 开机自动恢复 1728 MHz HBM2e 的 systemd 服务模板
 └── LICENSE                                    # MIT License
 ```
 
@@ -412,6 +416,8 @@ sudo python3 cimp_a100.py patch-inforom \
   1. **多卡同机跑张量并行需要 PCIe P2P（`p2p=on`）**：`NV_P2P` 无熔丝 undo 位，可借其开机 trap 30 拦截 `0x821030` 返回 `0`（还需搭配支持 BAR1 P2P 的开源驱动，且双卡须插在**同一颗 CPU Root Complex** 下，跨路易 kernel panic）；
   2. **极限探索 HBM2e 显存超频（`mclk`）**：支持运行期通过 `FB stop` + HBM PLL NDIV 将显存从 1512 MHz 尝试超至 1620–1728 MHz（实测长稳风险高于核心降压，且开启了本文 §十 的原生 ECC 计数后，超频一旦出现任何 CE 报错即可第一时间察觉）。
 
+> **本 Fork 实测扩展（多卡混插 + 1728 MHz 满血 HBM + EPYC 防漂移）**：详见 [docs/MULTI_GPU_AND_1728MHZ.md](docs/MULTI_GPU_AND_1728MHZ.md) —— 涵盖 **1×改制 A100 + 3×CMP 170HX 混插 12/12 全双向 Mailbox P2P**（[`luannanxian/cmpunlocker`](https://github.com/luannanxian/cmpunlocker)）、**可逆 `1728 MHz` HBM2e 提频（实测 `1941.5 GB/s`，74 GiB 压测 0 错 / 0 ECC）**、离线 [`scripts/gen_ovr.c`](scripts/gen_ovr.c) 生成器、EPYC 防总线漂移多 BDF 配置与 `--pci auto` 防误触降压，以及配套 Pico 2 烧录固件与自动化熔丝计算器（[`luannanxian/cmp170hx-pico2-kit`](https://github.com/luannanxian/cmp170hx-pico2-kit)）。
+
 ---
 
 ## 十四、高频踩坑速查表（血泪总结）
@@ -428,6 +434,8 @@ sudo python3 cimp_a100.py patch-inforom \
 10. **猎窗期多次 `lost` 后突然 100% ABORT** → VRM 寄存器 `0xB9` 停在 `0x0001`；BMC 断电 20–30 秒即可恢复。
 11. **算力压测循环内高频调 `nvidia-smi`** → 进程开销会把 BF16 实测值拉低一半以上，务必用 `torch.cuda.Event` 纯 GPU 计时。
 12. **旧版 `gpu-unlock` 驱动残留** → 改标 `20b5` 后不要再加载任何旧解锁补丁，彻底卸载后走纯官方驱动最稳。
+13. **EPYC 主板跨重启交换相邻槽位 PCIe 总线号（如 `41:00.0 ↔ 42:00.0`）** → 单 BDF 的 `romOverride` 与硬编码 `--pci` 降压脚本会偶发失效；可在 `a100-overrides.conf` 用分号连续列出候选 BDF（依靠 `.bin` 内 5 字节版本号防呆），`set_uv.py` 使用 `--pci auto` 按 `10de:20b5` 自动定位。
+14. **使用 `nvflash-5.833` 刷完 InfoROM 后提示 `ROM` 对象有 2 字节差异** → `nvflash` 写入成功时会自动在 `ROM` 头更新当日刷新日期（2 字节），属正常现象；回读核对 `IMG` 等目标对象字节已变为 `0x20b5` 即确认落盘成功。
 
 ---
 
