@@ -373,7 +373,7 @@ sudo python3 cimp_a100.py patch-inforom \
 |---|---|---|
 | **① 基本面与链路** | `nvidia-smi`、`lspci -vv -s <BDF>` | `NVIDIA A100 80GB PCIe` / **`81920 MiB`** / `300 W` / VBIOS `92.00.a0.00.03` / **`16GT/s x16 (Gen4 x16)`** / `128G BAR1` |
 | **② MIG 与媒体引擎** | `nvidia-smi mig -lgip`、CUVID 探测 | `1g.10gb` 显示 `8/8 free`；`5×NVDEC + 1×NVJPG + OFA` 正常可用 |
-| **③ 全栈硬件 ECC 与 Row Remapper** | `nvidia-smi -q -d ECC,ROW_REMAPPER`<br>+ BAR0 只读寄存器核查 | `ECC Mode`: **`Current Enabled / Pending Enabled`**；Volatile/Aggregate **SRAM（L2/SM/uC/PCIe/Other）与 DRAM 计数全为 `0`**；`Remapped Rows: Max 640 bank(s)`。<br>BAR0 硬件铁证：`0x823814` bit15（L2/LTC ECC）= `1` & bit16（DRAM ECC）= `1`；`0x9a0084` / `0x17e318` / `0x17e21c`（L2 三寄存器）bit0 全 `1`；20 个活分区 `FBPA ECC_CTRL = 0x41` |
+| **③ 全栈硬件 ECC 与 Row Remapper** | `nvidia-smi -q -d ECC`<br>+ `nvidia-smi -q \| grep -A 15 "Remapped Rows"`<br>+ BAR0 只读寄存器核查 | `ECC Mode`: **`Current Enabled / Pending Enabled`**；Volatile/Aggregate **SRAM（L2/SM/uC/PCIe/Other）与 DRAM 计数全为 `0`**；`Remapped Rows: Max 640 bank(s)`。<br>BAR0 硬件铁证：`0x823814` bit15（L2/LTC ECC）= `1` & bit16（DRAM ECC）= `1`；`0x9a0084` / `0x17e318` / `0x17e21c`（L2 三寄存器）bit0 全 `1`；20 个活分区 `FBPA ECC_CTRL = 0x41` |
 | **④ 全精度 CUDA 算力** | PyTorch 8192² GEMM（用 `torch.cuda.Event` 计纯 GPU 时间） | 124 SM 实测参考：FP64 ~18.5 / FP32 ~20.6 / TF32 ~114 / BF16 ~242 / FP16 ~228 TFLOPS / INT8 ~383 TOPS |
 | **⑤ 显存深度拷机** | 76 GiB 全图形显存读写测试（`ctypes` 调 `libcuda` 务必声明 `argtypes`） | **0 错块**，HBM2e 写入实测 **~1715–1725 GB/s**，拷机后 `nvidia-smi` ECC 计数保持 `0` |
 | **⑥ 温控与稳定性** | `dmesg \| grep -iE "Xid\|AER\|NVRM"` | 全程 **0 Xid / 0 AER**，满载建议控温 GPU/HBM ≤ 70 °C |

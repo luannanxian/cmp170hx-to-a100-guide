@@ -63,6 +63,7 @@ CRC_STATUS = 0x00820070
 EFP = 0x00820078
 DIS_PROGRAM = 0x0082007C
 DSOV = 0x00820084
+IFF_RECORD = 0x00820088
 PLM_F4 = 0x008200F4
 PLM_F8 = 0x008200F8
 PRIV_MASK = 0x008200FC
@@ -261,9 +262,11 @@ def preflight(bar, baseline_row0: int, items: list[dict]) -> list[dict]:
     plm = rd(bar, PRIV_MASK, "PRIV_MASK")
     dbg = rd(bar, DEBUGCTRL, "DEBUGCTRL")
     disprog = rd(bar, DIS_PROGRAM, "DIS_PROGRAM")
+    iff_rec = rd(bar, IFF_RECORD, "IFF_RECORD")
+    iff_start = iff_rec & 0xFFFF
     print(
-        "  FUSECTRL=0x%08x DSOV=0x%08x CRC=0x%02x PRIV=0x%08x DEBUGCTRL=0x%x DIS_PROGRAM=0x%x"
-        % (ctrl, dsov, crc, plm, dbg, disprog)
+        "  FUSECTRL=0x%08x DSOV=0x%08x CRC=0x%02x PRIV=0x%08x DEBUGCTRL=0x%x DIS_PROGRAM=0x%x IFF_START=%d (0x%08x)"
+        % (ctrl, dsov, crc, plm, dbg, disprog, iff_start, iff_rec)
     )
     if dsov != 0:
         raise Fail(3, "DSOV != 0：金窗未命中或已丢失")
@@ -277,6 +280,13 @@ def preflight(bar, baseline_row0: int, items: list[dict]) -> list[dict]:
         raise Fail(3, "DIS_PROGRAM != 0")
     if plm != 0xFFFFFFFF:
         raise Fail(3, "PRIV_MASK != 0xffffffff：near-miss 状态，不能烧")
+    ff_items = [it["row"] for it in items if it["kind"] == "ff"]
+    if ff_items and FF_ROW_MIN <= iff_start <= 511 and max(ff_items) >= iff_start - 1:
+        raise Fail(
+            3,
+            "计划最大 FF 行 (%d) 触及或越过本卡动态 IFF 起点 (iff_start=%d，至少须保留 1 行保护间隔)"
+            % (max(ff_items), iff_start),
+        )
 
     row0 = read_row(bar, 0)
     print("  row 0 = 0x%08x (expect 0x%08x)" % (row0, baseline_row0))
