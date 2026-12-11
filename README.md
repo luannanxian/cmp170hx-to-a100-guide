@@ -14,6 +14,14 @@
 ├── docs/
 │   ├── CHECKLIST.md                           # 单卡作业 1 页逐项打卡验收清单
 │   └── MULTI_GPU_AND_1728MHZ.md               # [Fork 扩展] 多卡混插 12/12 P2P、1728 MHz 满血 HBM 与 EPYC 防漂移降压
+├── firmware/
+│   └── push3/                                 # [Fork 扩展] 预编译 RP2350 / Pico 2 push3 固件（来自 CiMP 上游，附 SHA256SUMS.txt）
+│       ├── pico2-rp2350a-push3.uf2            # 标准 Raspberry Pi Pico 2 (RP2350A)
+│       ├── pico2w-rp2350a-push3.uf2           # Raspberry Pi Pico 2 W (RP2350A)
+│       ├── rp2350b-push3.uf2                  # RP2350B 开发板
+│       ├── manifest.json                      # 构建溯源元数据
+│       ├── SHA256SUMS.txt                     # 官方校验和
+│       └── README.md                          # 上游固件说明
 ├── scripts/
 │   ├── burn_col_ff.py                         # FF 池 + 硬行列熔丝（Column Fuse）增量单窗安全烧写脚本（含多重防呆联锁）
 │   ├── plan-col-ff.example.json               # 烧写计划 JSON 结构示例模板（严禁直接烧录，须由本卡 cold1 独立推导）
@@ -87,7 +95,7 @@
 ### 1. 硬件清单
 - **测试主机（推荐带 BMC/IPMI）**：Linux（Ubuntu/Debian），直插主板 PCIe Gen4 x16 插槽（**尽量不要用延长线**，避免降速或信号不稳）。带 BMC 可自动化硬断电猎窗，效率极高；无 BMC 也可手动电源/智能插座配合。
 - **单卡作业**：整个过程机箱内**只插一张待改卡**，避免 BDF 错认或刷错卡。
-- **控制板**：基于 **RP2350** 的 Pico 开发板（用于 I2C/PMBus 控制 VRM 与精确时序触发 `PEX_RST`），刷入支持 **关闭 GP22 输入缓冲（规避 RP2350-E9 漏电）** 与 **`p` 诊断命令** 的定制 `push3` 固件（150 MHz）。
+- **控制板**：基于 **RP2350** 的 Pico 开发板（用于 I2C/PMBus 控制 VRM 与精确时序触发 `PEX_RST`），刷入支持 **关闭 GP22 输入缓冲（规避 RP2350-E9 漏电）**、**单卡 MP2888B VRM 寄存器采集/恢复** 与 **`p` 诊断命令** 的定制 `push3` 固件（150 MHz）。本 Fork 已在 [firmware/push3/](firmware/push3/) 中直接附带上游预编译 UF2（`pico2-rp2350a-push3.uf2` / `pico2w-rp2350a-push3.uf2` / `rp2350b-push3.uf2`）与 `SHA256SUMS.txt`。
 - **连接线 / 探针**：仅需 4 根线（`GND`、`SDA`、`SCL`、`PEX_RST`），附带短接/焊盘飞线夹具。
 
 ### 2. 主板 BIOS 必设项
