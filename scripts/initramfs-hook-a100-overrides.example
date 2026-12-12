@@ -1,7 +1,7 @@
 #!/bin/sh
 # 放入 /etc/initramfs-tools/hooks/a100-overrides 并 chmod +x
 # 然后执行 sudo update-initramfs -u -k all
-# 用 lsinitramfs /boot/initrd.img-$(uname -r) | grep a100-overrides 核验 .bin 已打入镜像
+# 用 lsinitramfs /boot/initrd.img-$(uname -r) | grep -E "nvidia/(a/|a100-overrides/)" 核验已打入镜像
 
 PREREQ=""
 prereqs() { echo "$PREREQ"; }
@@ -11,9 +11,12 @@ esac
 
 . /usr/share/initramfs-tools/hook-functions
 
-if [ -d /lib/firmware/nvidia/a100-overrides ]; then
-    mkdir -p "${DESTDIR}/lib/firmware/nvidia/a100-overrides"
-    for f in /lib/firmware/nvidia/a100-overrides/ovr_*.bin; do
-        [ -f "$f" ] && copy_file firmware "$f"
-    done
-fi
+# 同时支持多卡短路径 (/lib/firmware/nvidia/a/0..5) 与传统路径 (/lib/firmware/nvidia/a100-overrides)
+for dir in /lib/firmware/nvidia/a /lib/firmware/nvidia/a100-overrides; do
+    if [ -d "$dir" ]; then
+        mkdir -p "${DESTDIR}${dir}"
+        for f in "$dir"/*; do
+            [ -f "$f" ] && copy_file firmware "$f"
+        done
+    fi
+done

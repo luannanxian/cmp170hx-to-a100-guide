@@ -247,7 +247,11 @@ PRIV_MASK (PLM) = 0xFFFFFFFF
 ```
 > 若出现 `PLM = 0xfffffefe` 或 `CRC != 0x55` 属于 near-miss，**绝不能在非全满窗口下烧熔丝**，继续微调邻域直到三项全满并自动 `--hold` 持窗。
 
-### 2. 两种高效猎窗路线
+### 2. 两种高效猎窗路线（附开打前 1 秒探针自检）
+- **开打前必做 · 1 秒无损 `PEX_RST` 接触自检**：接好 `PEX_RST` 探针上电后，先 `sudo setpci -s <BDF> COMMAND=0x0002`，然后用 `750 mV` 安全电压发一发无毛刺复位（`g 750 -40 750 -20 0 1 0 1 100 150 0 0`），立刻再读 `setpci -s <BDF> COMMAND`：
+  - 若掉回 **`0x0000`** → 同时证明 **I2C 控压 + `PEX_RST` 探针导通**，可以放心开打；
+  - 若仍为 **`0x0002`** → 探针虚接或氧化没接触到焊盘，重顶探针再试，切勿盲打浪费时间。
+- **多卡同台架甜点高度收敛**：同一套 Pico 2 `push3` 台架上，同批 CMP 170HX 的黄金窗口非常接近（实测 4 卡中两张 108 SM 直接共用 `365 -40 750 -20 0 1 0 1 115 150 0 0` 一发命中，126 SM 仅微调到 `353 mV / 120` 1–2 发即中）；从第二张卡起可直接从前卡甜点邻域小步微调，无需每次从头大范围盲扫。
 - **路线 A · 三维搜索序列（无 NVVDD 采样线也可直接跑）**：`train → readmap → init → slow → overlap`
   1. 每张卡 VRM 实际下欠差异可达 **35–60 mV**，且 `v_dip` 是离散的（**6.25 mV 一档**），别死磕一维电压盲扫；
   2. 先做 `train` 摸清当前卡的压降边界（可能呈非单调形态：`lost → stall(SENT=0) → stall(CRC坏块) → under → lost`）；
@@ -298,12 +302,18 @@ PRIV_MASK (PLM) = 0xFFFFFFFF
 1. **首次冷启（务必耐心等待长 POST！）**：
    - 上电开机后，由于卡片现在自报 `10de:20b5` 且请求 **128 GB BAR1**，主板 BIOS 需要重排 MMIO 地址空间，**首次 POST 耗时 3–5 分钟属完全正常现象，切勿以为死机而强断电！**
    - 进系统后核验：`lspci -nn | grep 10de` 显示 **`10de:20b5`**，`lspci -vv -s <BDF>` 显示 **`Region 1 ... [size=128G]`**，且无 `nvidia` 驱动加载。
-2. **跨刷官方 A100 80GB VBIOS**：
+2. **跨刷官方 A100 80GB VBIOS（纯 Linux 官方 `nvflash 5.867` 一站式推荐）**：
+   - 因熔丝已把 PCI Device ID 永久烧为 `10de:20b5`，`-6` 仅需跳过 Subsystem ID（`1533`）校验——实测在 **纯 Linux 无驱动维护态直接用官方 `nvflash 5.867`** 即可一站式完成 InfoROM 0-diff 修补与官方 A100 VBIOS 跨刷，**彻底告别 Windows 双系统与 `nvflashk`**：
    ```bash
-   sudo ./nvflashk --protectoff
-   sudo ./nvflashk -i0 -6 A100_80GB_PCIe_P1001_SKU230_92.00.A0.00.03_full_spi.rom
+   # 推荐：Linux 官方 nvflash 5.867（与步骤 6 同一工具，零 Windows 依赖）
+   sudo /opt/nvflash-5.867/x64/nvflash --protectoff
+   sudo /opt/nvflash-5.867/x64/nvflash -i0 -6 A100_80GB_PCIe_P1001_SKU230_92.00.A0.00.03_full_spi.rom
+
+   # 备选：使用 nvflashk
+   # sudo ./nvflashk --protectoff
+   # sudo ./nvflashk -i0 -6 A100_80GB_PCIe_P1001_SKU230_92.00.A0.00.03_full_spi.rom
    ```
-   - ⚠️ **`nvflashk` 确认提示读取 `/dev/tty`，管道 `yes |` 无效**：务必在交互终端（如 `ssh -t`）肉眼核对屏幕打印 **`92.00.6D.00.0A (20C2) → 92.00.A0.00.03 (20B5:1533)`** 后再手动按 `y`。
+   - ⚠️ **确认提示读取 `/dev/tty`，管道 `yes |` 无效**：务必在交互终端（如 `ssh -t`）肉眼核对屏幕打印 **`92.00.6D.00.0A (20C2) → 92.00.A0.00.03 (20B5:1533)`** 后再手动按 `y`。
    - 等待进度 100% 提示 `A reboot is required for the update to take effect.`。
 3. **彻底断市电 ≥ 60 秒冷启**：刷新 FSP 能力锁存，确保卡片正式以 `10de:20b5:10de:1533` + `128G BAR1` + `Gen4 x16` 枚举。
 
@@ -443,7 +453,9 @@ sudo python3 cimp_a100.py patch-inforom \
 11. **算力压测循环内高频调 `nvidia-smi`** → 进程开销会把 BF16 实测值拉低一半以上，务必用 `torch.cuda.Event` 纯 GPU 计时。
 12. **旧版 `gpu-unlock` 驱动残留** → 改标 `20b5` 后不要再加载任何旧解锁补丁，彻底卸载后走纯官方驱动最稳。
 13. **EPYC 主板跨重启交换相邻槽位 PCIe 总线号（如 `41:00.0 ↔ 42:00.0`）** → 单 BDF 的 `romOverride` 与硬编码 `--pci` 降压脚本会偶发失效；可在 `a100-overrides.conf` 用分号连续列出候选 BDF（依靠 `.bin` 内 5 字节版本号防呆），`set_uv.py` 使用 `--pci auto` 按 `10de:20b5` 自动定位。
-14. **使用 `nvflash-5.833` 刷完 InfoROM 后提示 `ROM` 对象有 2 字节差异** → `nvflash` 写入成功时会自动在 `ROM` 头更新当日刷新日期（2 字节），属正常现象；回读核对 `IMG` 等目标对象字节已变为 `0x20b5` 即确认落盘成功。
+14. **使用 `nvflash-5.833` 刷完 InfoROM 后提示 `ROM` 对象有 2 字节差异** → `nvflash` 写入成功时会自动在 `ROM` 头更新当日刷新日期（2 字节），属正常现象；使用 **`nvflash-5.867`** 可做到严格 `0-diff` SHA-256 回读。
+15. **多卡配置 `NVreg_RegistryBinaryFilePerDevice` 报错 `string parameter too long`** → Linux 内核 `module_param_string` 限制整串 ≤ **1024 字节**；多卡（尤其 EPYC 6 个候选 BDF）务必把 `ovr_00..05.bin` 放到短路径 `/lib/firmware/nvidia/a/0..5`（6 个 BDF 仅 ~750 字节），详见 [docs/MULTI_GPU_AND_1728MHZ.md](docs/MULTI_GPU_AND_1728MHZ.md)。
+16. **多卡连刷拿错卡 / CH341A 外刷防砖注意点** → 每次插卡、刷 ROM 或夹子外刷前，**必须先核对板卡 `SN / UUID`**（外刷前先读 `chip_before.bin` 搜序列号）；CMP 170HX 板载 SPI Flash 为 **`W25Q80EWSNIG`（1.8V 25 系列）**，CH341A 必须配 **1.8V 转换座** 并插在 **25 系列 1 号脚位**，严禁 3.3V 直连。
 
 ---
 

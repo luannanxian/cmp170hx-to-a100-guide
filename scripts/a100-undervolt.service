@@ -6,7 +6,10 @@ After=multi-user.target nvidia-persistenced.service a100-hbm-1728.service
 Type=oneshot
 RemainAfterExit=yes
 # --pci auto 仅匹配 10de:20b5，A100+170HX 混插环境绝不误改 170HX 功耗墙
-# 如需低温高能效档，可将 --pl 300 改为 --pl 250
+# 常用三档实测配置（--offset 120 不锁频 + 300W 为同功耗超频至 1530 MHz；想真降功耗请降低 --pl 或配合 nvidia-smi -lgc 210,1410）：
+#   1) 满血算力档：--offset 120 --pl 300
+#   2) 低温均衡档：--offset 120 --pl 250
+#   3) 超低功耗 LLM Decode 档（4 卡总墙 600W，配合 1728 MHz HBM 几乎不掉速）：--offset 120 --pl 150
 ExecStart=/usr/bin/python3 /usr/local/bin/set_uv.py --pci auto --offset 120 --pl 300
 ExecStop=/usr/bin/python3 /usr/local/bin/set_uv.py --pci auto --offset 0 --pl 300
 

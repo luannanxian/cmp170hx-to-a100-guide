@@ -1,10 +1,17 @@
 # 放入 /etc/modprobe.d/a100-overrides.conf
 # 请将 0000:xx:00.0 替换为本机实际 PCIe BDF（通过 lspci -Dn | grep 10de:20b5 查询）
-# 注意：Ubuntu/Debian 下须将 /lib/firmware/nvidia/a100-overrides/*.bin 同步打包进 initramfs！
+#
+# ⚠️ 重要（Linux 内核 1024 字节硬上限）：
+#   NVreg_RegistryBinaryFilePerDevice 使用 module_param_string，整串超过 1024 字节会被内核直接丢弃并报错
+#   "string parameter too long"！
+#   因此多卡（尤其是 EPYC 4 卡 + 候选漂移 BDF）务必使用短路径 /lib/firmware/nvidia/a/0..5：
+#     sudo mkdir -p /lib/firmware/nvidia/a
+#     for i in 0 1 2 3 4 5; do sudo cp /lib/firmware/nvidia/a100-overrides/ovr_0$i.bin /lib/firmware/nvidia/a/$i; done
+#   并将 /lib/firmware/nvidia/a/* 同步打包进 initramfs（见 initramfs-hook-a100-overrides.example）！
 
-options nvidia NVreg_RegistryBinaryFilePerDevice="pci=0000:xx:00.0;romOverride00=a100-overrides/ovr_00.bin;romOverride01=a100-overrides/ovr_01.bin;romOverride02=a100-overrides/ovr_02.bin;romOverride03=a100-overrides/ovr_03.bin;romOverride04=a100-overrides/ovr_04.bin;romOverride05=a100-overrides/ovr_05.bin;"
+# 单卡示例（约 125 字节）：
+options nvidia NVreg_RegistryBinaryFilePerDevice="pci=0000:xx:00.0;romOverride00=a/0;romOverride01=a/1;romOverride02=a/2;romOverride03=a/3;romOverride04=a/4;romOverride05=a/5;"
 
-# 多卡或 EPYC 跨重启可能发生相邻总线号漂移（例如 41:00.0 <-> 42:00.0）时，
-# 可用分号连续写入多个候选 BDF（每个 ovr_*.bin 头部自带 5 字节 VBIOS 版本号 92.00.A0.00.03 防呆，
-# 不会影响非 A100 设备或 CMP 170HX）：
-# options nvidia NVreg_RegistryBinaryFilePerDevice="pci=0000:41:00.0;romOverride00=a100-overrides/ovr_00.bin;romOverride01=a100-overrides/ovr_01.bin;romOverride02=a100-overrides/ovr_02.bin;romOverride03=a100-overrides/ovr_03.bin;romOverride04=a100-overrides/ovr_04.bin;romOverride05=a100-overrides/ovr_05.bin;pci=0000:42:00.0;romOverride00=a100-overrides/ovr_00.bin;romOverride01=a100-overrides/ovr_01.bin;romOverride02=a100-overrides/ovr_02.bin;romOverride03=a100-overrides/ovr_03.bin;romOverride04=a100-overrides/ovr_04.bin;romOverride05=a100-overrides/ovr_05.bin;"
+# 4 卡 EPYC 防跨重启总线号漂移示例（覆盖 6 个候选 BDF：01/41/42/81/82/c4，总长仅 ~750 字节 < 1024 字节上限；
+# 每个文件头部自带 5 字节 VBIOS 版本号 92.00.A0.00.03 防呆，不会影响非 A100 设备）：
+# options nvidia NVreg_RegistryBinaryFilePerDevice="pci=0000:01:00.0;romOverride00=a/0;romOverride01=a/1;romOverride02=a/2;romOverride03=a/3;romOverride04=a/4;romOverride05=a/5;pci=0000:41:00.0;romOverride00=a/0;romOverride01=a/1;romOverride02=a/2;romOverride03=a/3;romOverride04=a/4;romOverride05=a/5;pci=0000:42:00.0;romOverride00=a/0;romOverride01=a/1;romOverride02=a/2;romOverride03=a/3;romOverride04=a/4;romOverride05=a/5;pci=0000:81:00.0;romOverride00=a/0;romOverride01=a/1;romOverride02=a/2;romOverride03=a/3;romOverride04=a/4;romOverride05=a/5;pci=0000:82:00.0;romOverride00=a/0;romOverride01=a/1;romOverride02=a/2;romOverride03=a/3;romOverride04=a/4;romOverride05=a/5;pci=0000:c4:00.0;romOverride00=a/0;romOverride01=a/1;romOverride02=a/2;romOverride03=a/3;romOverride04=a/4;romOverride05=a/5;"
